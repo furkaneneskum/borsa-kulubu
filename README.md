@@ -4,7 +4,7 @@ Arkadaş grupları için **sanal parayla borsa yarışı**. Bir kulüp kurulur, 
 
 > *A virtual stock-trading competition for groups of friends, built with FastAPI, SQLite and vanilla JavaScript.*
 
-**Canlı:** _yayına alınınca eklenecek_
+**Canlı:** [borsa-kulubu.onrender.com](https://borsa-kulubu.onrender.com) · kayıt gerekmez, **"Demo ile dene"** düğmesine basman yeterli. Ücretsiz sunucu uykudaysa ilk açılış bir dakika kadar sürebilir.
 
 | Portföy | Hisse ve al/sat | Sıralama |
 |---|---|---|
