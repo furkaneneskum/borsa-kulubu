@@ -83,6 +83,11 @@ CREATE TABLE IF NOT EXISTS trades (
     created_at    INTEGER NOT NULL,
     UNIQUE (membership_id, request_id)
 );
+-- Uygulamanın kendi küçük ayarları (ör. demo kulübünün numarası)
+CREATE TABLE IF NOT EXISTS app_state (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_trades_membership ON trades(membership_id, created_at);
 """
 

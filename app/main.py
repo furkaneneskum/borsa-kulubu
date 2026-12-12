@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
-from . import db
+from . import config, db, demo
 from .routes import auth, clubs, stocks
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
@@ -19,6 +19,8 @@ async def lifespan(app: FastAPI):
     # Sunucu açılırken tabloları hazırla
     conn = db.connect()
     db.init_db(conn)
+    if config.DEMO_MODE:
+        demo.demo_club(conn)
     conn.close()
     yield
 
@@ -46,6 +48,12 @@ async def security_headers(request: Request, call_next):
 @app.get("/api/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/api/config")
+def public_config():
+    """Arayüzün bilmesi gereken, gizli olmayan ayarlar."""
+    return {"demo": config.DEMO_MODE}
 
 
 app.include_router(auth.router)

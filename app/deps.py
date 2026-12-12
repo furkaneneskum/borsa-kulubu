@@ -10,10 +10,10 @@ from .db import get_db
 
 
 def client_ip(request: Request) -> str:
-    if config.TRUST_PROXY:
-        real = request.headers.get("x-real-ip")
+    if config.CLIENT_IP_HEADER:
+        real = request.headers.get(config.CLIENT_IP_HEADER)
         if real:
-            return real.strip()
+            return real.split(",")[0].strip()
     return request.client.host if request.client else "bilinmiyor"
 
 

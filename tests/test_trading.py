@@ -188,3 +188,48 @@ def test_stock_endpoints(client):
         assert d["position"]["cash"] == START
     assert client.get("/api/stocks/YOK").status_code == 404
     assert client.get("/api/stocks/ORNK?period=5Y").status_code == 400
+
+
+def test_demo_is_off_by_default(client):
+    assert client.get("/api/config").json() == {"demo": False}
+    assert client.post("/api/auth/demo", headers=HEADERS).status_code == 404
+
+
+def test_demo_guest_gets_filled_race(client, monkeypatch):
+    monkeypatch.setattr(config, "DEMO_MODE", True)
+    r = client.post("/api/auth/demo", headers=HEADERS)
+    assert r.status_code == 200
+    cid = r.json()["club_id"]
+    me = client.get("/api/auth/me").json()
+    assert me["username"].startswith("misafir_")
+    p = client.get(f"/api/clubs/{cid}/portfolio").json()
+    assert p["holdings"] and p["members"] == 5
+    assert len(client.get(f"/api/clubs/{cid}/trades").json()["trades"]) == 5
+    # İkinci misafir aynı kulübe girer, yeni kulüp kurulmaz
+    other = new_client(client)
+    assert other.post("/api/auth/demo", headers=HEADERS).json()["club_id"] == cid
+    board = client.get(f"/api/clubs/{cid}/leaderboard").json()
+    assert len(board["rows"]) == 6
+    # Örnek oyuncuların adlarıyla kimse kayıt olamaz
+    r = other.post("/api/auth/register", json={"username": "Can D.", "password": "12345678"},
+                   headers=HEADERS)
+    assert r.status_code == 400
+
+
+def test_demo_is_rate_limited(client, monkeypatch):
+    monkeypatch.setattr(config, "DEMO_MODE", True)
+    for _ in range(20):
+        assert new_client(client).post("/api/auth/demo", headers=HEADERS).status_code == 200
+    assert client.post("/api/auth/demo", headers=HEADERS).status_code == 429
+
+
+def test_client_ip_header_is_only_trusted_when_configured(client, monkeypatch):
+    register(client)
+    other = new_client(client)
+    for i in range(config.LOGIN_MAX_FAILS):
+        other.post("/api/auth/login", json={"username": "furkan", "password": "yanlis-parola"},
+                   headers=HEADERS | {"True-Client-IP": f"1.2.3.{i}"})
+    # Başlık ayarlı değilken uydurma IP işe yaramaz: sınıra takılır
+    r = other.post("/api/auth/login", json={"username": "furkan", "password": "gizli-parola-1"},
+                   headers=HEADERS | {"True-Client-IP": "9.9.9.9"})
+    assert r.status_code == 429

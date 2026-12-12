@@ -18,6 +18,7 @@ const nav = document.getElementById('nav');
 let me = null;          // giriş yapan kullanıcı: { username, clubs: [...] }
 let timer = null;       // otomatik yenileme zamanlayıcısı
 let currentToken = 0;   // hangi ekranın en son açıldığını takip eder
+let settings = null;    // sunucunun açık ayarları: { demo: true/false }
 
 // ================= 1) Yardımcılar =================
 
@@ -228,7 +229,10 @@ document.addEventListener('DOMContentLoaded', render);
 // ================= 4) Ekranlar =================
 
 // ---------- Giriş / Hesap aç ----------
-function viewLogin(token) {
+async function viewLogin(token) {
+  if (!settings) {
+    try { settings = await api('/api/config'); } catch { settings = { demo: false }; }
+  }
   let mode = 'login';
   const values = { username: '', password: '', code: '' };
 
@@ -258,7 +262,26 @@ function viewLogin(token) {
         <p class="error" id="err" role="alert"></p>
         <button class="btn primary" type="submit">${signup ? 'Hesabı oluştur' : 'Giriş yap'}</button>
       </form>
+      ${settings.demo ? `<div class="or"><span>ya da</span></div>
+      <button class="btn ghost" type="button" id="demo">Demo ile dene · kayıt gerekmez</button>
+      <p class="hint center">Bu bir demo sitesi: veriler zaman zaman sıfırlanır.</p>` : ''}
       <p class="hint center">Gerçek para kullanılmaz. Yatırım tavsiyesi değildir.</p>`);
+
+    $('#demo')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Demo hazırlanıyor…';
+      try {
+        const res = await api('/api/auth/demo', { method: 'POST' });
+        localStorage.setItem('kulup', res.club_id);
+        me = await api('/api/auth/me');
+        go('#/portfoy');
+      } catch (e) {
+        $('#err').textContent = e.message;
+        btn.disabled = false;
+        btn.textContent = 'Demo ile dene · kayıt gerekmez';
+      }
+    });
 
     $$('[data-mode]').forEach((b) => b.addEventListener('click', () => {
       values.username = $('#u').value;

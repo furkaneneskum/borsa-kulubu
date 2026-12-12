@@ -1,4 +1,4 @@
-"""README için ekran görüntüleri alır (örnek veriyle).
+"""README için ekran görüntüleri alır (demo moduyla, örnek veriyle).
 
 Kullanım:  python -m scripts.screenshots
 """
@@ -19,10 +19,7 @@ OUT = ROOT / "docs" / "screenshots"
 
 def main():
     tmp = tempfile.mkdtemp()
-    env = dict(os.environ, DATABASE_PATH=f"{tmp}/demo.db")
-    seed = subprocess.run([sys.executable, "-m", "scripts.demo_data"], cwd=ROOT, env=env,
-                          capture_output=True, text=True, check=True)
-    password = re.search(r"furkan / (\S+)", seed.stdout).group(1)
+    env = dict(os.environ, DATABASE_PATH=f"{tmp}/demo.db", DEMO_MODE="1")
     server = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", "8799"],
                               cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = "http://127.0.0.1:8799"
@@ -45,9 +42,7 @@ def main():
 
             page.goto(url + "/#/giris")
             snap("1-giris")
-            page.get_by_label("Kullanıcı adı").fill("furkan")
-            page.get_by_label("Parola").fill(password)
-            page.get_by_role("button", name="Giriş yap", exact=True).click()
+            page.get_by_role("button", name=re.compile("Demo ile dene")).click()
             page.wait_for_url(re.compile("#/portfoy$"))
             snap("2-portfoy")
             page.goto(url + "/#/piyasa")

@@ -203,6 +203,8 @@ a.item:hover { border-color: var(--line-2); }
 .hero .pill { position: absolute; right: 14px; top: 14px; border: 1px solid var(--line); }
 .h-hero { font-size: 30px; line-height: 1.15; }
 .center { text-align: center; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
 .tip { position: absolute; top: 0; transform: translateX(-50%); background: var(--bg); border: 1px solid var(--line-2); border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; pointer-events: none; }
 .chart-touch { touch-action: pan-y; }
 .banner { background: #422006; color: #FDE68A; border-radius: 12px; padding: 12px 14px; font-size: 14px; }

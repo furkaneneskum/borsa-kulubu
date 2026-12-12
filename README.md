@@ -21,6 +21,7 @@ Arkadaş grupları için **sanal parayla borsa yarışı**. Bir kulüp kurulur, 
 - Hisse grafiği (1 gün / 1 hafta / 1 ay / 1 yıl), grafikte parmakla gezinme
 - Al / sat, işlemden önce onay penceresi
 - Portföy değeri grafiği, varlık dağılımı (halka grafik)
+- "Demo ile dene": kayıt olmadan, dolu bir örnek yarışla deneme
 - Kulüp sıralaması, kürsü ve herkesin çizgisinin aynı grafikte olduğu yarış grafiği
 - İşlem geçmişi ve satışlardan elde edilen kâr/zarar
 - Telefonda rahat kullanım için tasarlandı
@@ -57,12 +58,7 @@ uvicorn app.main:app --reload
 
 Tarayıcıda `http://127.0.0.1:8000` adresini aç ve "Hesap aç" sekmesinden ilk hesabını oluştur. API belgeleri: `/api/docs`.
 
-Grafiklerin dolu görünmesi için 20 gün önce başlamış örnek bir yarış istersen:
-
-```bash
-DATABASE_PATH=data/demo.db python -m scripts.demo_data
-DATABASE_PATH=data/demo.db uvicorn app.main:app --reload
-```
+**Demo modu:** `DEMO_MODE=1 uvicorn app.main:app --reload` ile açarsan uygulama 20 gün önce başlamış örnek bir yarış kurar ve giriş ekranında **"Demo ile dene"** düğmesi çıkar. Bu düğme geçici bir misafir hesabı açar, hesabı hazır işlemlerle birlikte örnek yarışa ekler. Canlı site bu modda çalışıyor.
 
 ## Testler
 
@@ -72,7 +68,7 @@ playwright install chromium      # tarayıcı testi için (isteğe bağlı)
 pytest
 ```
 
-33 test var: parola ve oturum güvenliği, giriş sınırı, al/sat hesapları, eşzamanlı alım, çift tıklama, kulüp yetkileri, ve gerçek bir tarayıcıda her ekrandaki düğme ve bağlantıları deneyen uçtan uca bir test.
+38 test var: parola ve oturum güvenliği, giriş sınırı, al/sat hesapları, eşzamanlı alım, çift tıklama, kulüp yetkileri, ve gerçek bir tarayıcıda her ekrandaki düğme ve bağlantıları deneyen uçtan uca bir test.
 
 ## Ortam değişkenleri
 
@@ -80,7 +76,8 @@ pytest
 |---|---|---|
 | `DATABASE_PATH` | `data/borsa.db` | SQLite dosyası; canlıda kalıcı diske işaret etmeli |
 | `COOKIE_SECURE` | `0` | HTTPS'te `1` |
-| `TRUST_PROXY` | `0` | Railway gibi bir vekil sunucunun arkasında `1` (gerçek IP `X-Real-IP` başlığından okunur) |
+| `CLIENT_IP_HEADER` | _(boş)_ | Vekil sunucunun gerçek IP'yi koyduğu başlık. Render'da `True-Client-IP`. Boşken hiçbir başlığa güvenilmez |
+| `DEMO_MODE` | `0` | `1` ise örnek yarış ve "Demo ile dene" düğmesi |
 
 ## Proje yapısı
 
@@ -91,12 +88,14 @@ app/
   db.py          bağlantı, tablo şeması, transaction
   security.py    parola, oturum, deneme sınırı
   market.py      fiyat simülatörü
+  demo.py        demo yarışı ve misafir hesapları
   trading.py     al/sat kuralları, portföy ve sıralama hesapları
   deps.py        ortak kontroller (giriş, üyelik, CSRF)
   routes/        auth, clubs, stocks uç noktaları
 static/          index.html, app.js, style.css
 tests/           pytest + Playwright testleri
-scripts/         örnek veri ve ekran görüntüsü betikleri
+scripts/         ekran görüntüsü betiği
+render.yaml      Render yayın ayarları
 ```
 
 Kodun nasıl çalıştığı ve alınan kararların nedenleri [OGRENME_REHBERI.md](OGRENME_REHBERI.md) dosyasında.
@@ -106,3 +105,7 @@ Kodun nasıl çalıştığı ve alınan kararların nedenleri [OGRENME_REHBERI.m
 ## Lisans
 
 MIT
+
+## Yayın (Render)
+
+`render.yaml` dosyası ücretsiz bir Render web servisini tanımlar. Ücretsiz planda iki sınır var: servis 15 dakika kullanılmazsa uyur ve ilk açılış yaklaşık bir dakika sürer. Ayrıca disk kalıcı olmadığı için veritabanı her yeniden başlatmada sıfırlanır. Demo modu bu yüzden açık. Kalıcı veri için bir sonraki adım SQLite yerine yönetilen bir PostgreSQL kullanmak.

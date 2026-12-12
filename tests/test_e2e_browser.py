@@ -24,21 +24,34 @@ SHOTS = ROOT / "docs" / "screenshots"
 PHONE = {"width": 390, "height": 844}
 
 
-@pytest.fixture(scope="module")
-def server(tmp_path_factory):
+def start_server(db_dir, **extra_env):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    env = dict(os.environ, DATABASE_PATH=str(tmp_path_factory.mktemp("db") / "e2e.db"))
+    env = dict(os.environ, DATABASE_PATH=str(db_dir / "e2e.db"), **extra_env)
     proc = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port)],
                             cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
-    for _ in range(50):
+    for _ in range(100):
         try:
             if httpx.get(url + "/api/health").status_code == 200:
                 break
         except httpx.HTTPError:
             time.sleep(0.1)
+    return proc, url
+
+
+@pytest.fixture(scope="module")
+def server(tmp_path_factory):
+    proc, url = start_server(tmp_path_factory.mktemp("db"))
+    yield url
+    proc.terminate()
+    proc.wait()
+
+
+@pytest.fixture(scope="module")
+def demo_server(tmp_path_factory):
+    proc, url = start_server(tmp_path_factory.mktemp("demo"), DEMO_MODE="1")
     yield url
     proc.terminate()
     proc.wait()
@@ -84,6 +97,7 @@ def test_full_flow(server, browser):
     page.goto(server + "/")
     expect(page).to_have_url(re.compile("#/giris$"))
     expect(page.get_by_role("heading", name="Arkadaşlarınla borsada yarış")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile("Demo ile dene"))).to_have_count(0)
     no_sideways_scroll(page)
     shot(page, "1-giris")
 
@@ -263,4 +277,21 @@ def test_full_flow(server, browser):
     page.get_by_role("navigation", name="Ana menü").get_by_role("link", name="Geçmiş").click()
     expect(page.locator("#trades .item", has_text="Alım")).to_have_count(1)
 
+    assert errors == [], errors
+
+
+def test_demo_button(demo_server, browser):
+    errors = []
+    page = new_page(browser, errors)
+    page.goto(demo_server + "/")
+    page.get_by_role("button", name=re.compile("Demo ile dene")).click()
+    expect(page).to_have_url(re.compile("#/portfoy$"))
+    expect(page.locator(".club-pill")).to_contain_text("Demo Yarışı")
+    expect(page.locator(".list a.item")).to_have_count(3)  # ORNK, MAVI, ADAY
+    no_sideways_scroll(page)
+    page.get_by_role("navigation", name="Ana menü").get_by_role("link", name="Sıralama").click()
+    expect(page.locator(".list .item")).to_have_count(5)
+    expect(page.get_by_text("Ayşe K.").first).to_be_visible()
+    page.get_by_role("navigation", name="Ana menü").get_by_role("link", name="Geçmiş").click()
+    expect(page.locator("#trades .item")).to_have_count(6)
     assert errors == [], errors

@@ -4,7 +4,7 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from .. import config, security
+from .. import config, demo, security
 from ..db import get_db
 from ..deps import client_ip, current_user, require_fetch
 
@@ -71,6 +71,20 @@ def login(body: Credentials, request: Request, response: Response, conn=Depends(
     security.clear_attempts(conn, ip_key)
     _set_cookie(response, security.create_session(conn, user["id"]))
     return {"username": username}
+
+
+@router.post("/demo", dependencies=[Depends(require_fetch)])
+def demo_login(request: Request, response: Response, conn=Depends(get_db)):
+    """Kayıt olmadan denemek için geçici misafir hesabı (sadece demo modunda)."""
+    if not config.DEMO_MODE:
+        raise HTTPException(status_code=404, detail="Demo kapalı.")
+    key = f"demo:{client_ip(request)}"
+    if security.too_many(conn, key, 20, 3600):
+        raise HTTPException(status_code=429, detail="Çok fazla demo hesabı açıldı. Biraz sonra tekrar dene.")
+    security.record_attempt(conn, key)
+    user_id, club_id = demo.create_guest(conn)
+    _set_cookie(response, security.create_session(conn, user_id))
+    return {"club_id": club_id}
 
 
 @router.post("/logout", dependencies=[Depends(require_fetch)])

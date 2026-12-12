@@ -25,9 +25,13 @@ LOGIN_WINDOW_SECONDS = 15 * 60
 # Bir kullanıcı adına, IP fark etmeksizin 15 dakikada en fazla 10 hatalı deneme
 LOGIN_MAX_FAILS_PER_USER = 10
 
-# Sunucu bir vekil sunucunun (Railway gibi) arkasındaysa "1": gerçek IP
-# X-Real-IP başlığından okunur. Değilse bu başlığa güvenilmez.
-TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"
+# Sunucu bir vekil sunucunun arkasındaysa, kullanıcının gerçek IP'sinin hangi
+# başlıkta geldiği. Render için "True-Client-IP". Boşsa hiçbir başlığa güvenilmez
+# (çünkü kullanıcı başlıkları kendisi de uydurabilir).
+CLIENT_IP_HEADER = os.environ.get("CLIENT_IP_HEADER", "").strip()
+
+# "1" ise uygulama açılışta örnek bir yarış kurar ve "Demo ile dene" düğmesi çıkar.
+DEMO_MODE = os.environ.get("DEMO_MODE", "0") == "1"
 
 # Aynı IP adresinden saatte en fazla 10 yeni hesap
 REGISTER_MAX_PER_HOUR = 10

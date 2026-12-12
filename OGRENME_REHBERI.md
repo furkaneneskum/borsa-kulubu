@@ -156,6 +156,15 @@ Fiyat fonksiyonu deterministik olduğu için sonuç her zaman tutarlı. `test_re
 
 **`leaderboard`:** Herkesin bugünkü ve 24 saat önceki değerini hesaplar, iki sıralama yapar, aradaki farkla "▲ 1 sıra yükseldi" bilgisini çıkarır.
 
+### `app/demo.py`: demo modu
+Canlı sitedeki ücretsiz sunucunun diski kalıcı değil, her yeniden başlatmada veritabanı sıfırlanıyor. Bu dosya o sınırı avantaja çeviriyor:
+- `demo_club()`: 20 gün önce başlamış "Demo Yarışı" kulübünü ve 4 örnek oyuncuyu kurar. İşlemleri `execute_trade(..., now=geçmiş_zaman)` ile geçmiş tarihli yapar. Fiyat fonksiyonu deterministik olduğu için o günkü fiyatlar doğru çıkar. Kulübün numarası `app_state` tablosunda saklanır. Yarışın bitmesine 2 günden az kalmışsa yeni bir demo kulübü açılır.
+- `create_guest()`: "Demo ile dene" düğmesinin arka yüzü. `misafir_xxxxxx` adlı geçici bir hesap açar, rastgele ve kimsenin bilmediği bir parola koyar, hazır işlemlerle yarışa ekler.
+- Örnek oyuncuların adlarında boşluk ve nokta var ("Can D."). Kayıt kuralı bunlara izin vermediği için gerçek bir kullanıcı bu adlarla çakışamaz. Bunun da testi var.
+- Kötüye kullanım sınırı: aynı IP'den saatte en fazla 20 demo hesabı.
+
+**Gerçek IP nereden geliyor?** Canlıda istek önce Render'ın vekil sunucusuna gelir, bizim uygulama sadece vekilin IP'sini görür. Vekil, gerçek IP'yi `True-Client-IP` başlığına koyar. Ama kullanıcı da istediği başlığı uydurup gönderebilir. Bu yüzden başlığa sadece `CLIENT_IP_HEADER` ayarı açıkça verilmişse güveniyoruz. `test_client_ip_header_is_only_trusted_when_configured` testi, ayar kapalıyken uydurma IP'nin deneme sınırını atlatamadığını kontrol ediyor.
+
 ### `app/deps.py`: ortak kontroller
 FastAPI'nin **dependency injection** özelliği: bir fonksiyonu `Depends(...)` ile parametre olarak istediğinde FastAPI onu önce çalıştırır. Hata fırlatırsa uç nokta hiç çalışmaz. Böylece "giriş yapmış mı?" kontrolünü her uç noktaya tekrar yazmıyoruz.
 
@@ -255,6 +264,7 @@ Tarayıcı testi ilk yazıldığında gerçek bir hata yakaladı: alt menü `hid
 ## 6. Kendin dene (alıştırmalar)
 
 Kolaydan zora:
+0. Canlı sitede veriler neden sıfırlanıyor? Kalıcı hale getirmek için ne değişmeli? (İpucu: README, "Yayın")
 1. Başlangıç parasını 50.000 ₺ yap. Hangi testler bozuluyor, neden?
 2. Yeni bir hisse ekle (`market.py` → `STOCKS`, `style.css` → logo rengi).
 3. Hisse ekranına "takip listesine ekle" yıldızı ekle (yeni tablo + 2 uç nokta + test).
