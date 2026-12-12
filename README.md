@@ -1,0 +1,108 @@
+# Borsa Kulübü
+
+Arkadaş grupları için **sanal parayla borsa yarışı**. Bir kulüp kurulur, arkadaşlar davet koduyla katılır, herkes 100.000 ₺ sanal parayla başlar. Hisse alıp satılır, yarışın sonunda portföyü en değerli olan kazanır.
+
+> *A virtual stock-trading competition for groups of friends, built with FastAPI, SQLite and vanilla JavaScript.*
+
+**Canlı:** _yayına alınınca eklenecek_
+
+| Portföy | Hisse ve al/sat | Sıralama |
+|---|---|---|
+| ![Portföy](docs/screenshots/2-portfoy.png) | ![Hisse](docs/screenshots/4-hisse.png) | ![Sıralama](docs/screenshots/5-siralama.png) |
+
+| Giriş | Piyasa | Onay | Geçmiş |
+|---|---|---|---|
+| ![Giriş](docs/screenshots/1-giris.png) | ![Piyasa](docs/screenshots/3-piyasa.png) | ![Onay](docs/screenshots/4b-onay.png) | ![Geçmiş](docs/screenshots/6-gecmis.png) |
+
+## Özellikler
+
+- Hesap açma ve giriş, kulüp kurma, davet koduyla katılma
+- 7 hisselik piyasa: arama, sektör filtresi, 24 saatlik değişim
+- Hisse grafiği (1 gün / 1 hafta / 1 ay / 1 yıl), grafikte parmakla gezinme
+- Al / sat, işlemden önce onay penceresi
+- Portföy değeri grafiği, varlık dağılımı (halka grafik)
+- Kulüp sıralaması, kürsü ve herkesin çizgisinin aynı grafikte olduğu yarış grafiği
+- İşlem geçmişi ve satışlardan elde edilen kâr/zarar
+- Telefonda rahat kullanım için tasarlandı
+
+## Teknik notlar
+
+| Konu | Yaklaşım |
+|---|---|
+| Backend | FastAPI, tek uygulama hem API'yi hem sayfayı sunar |
+| Veritabanı | SQLite, 8 tablo. Para **kuruş cinsinden tam sayı** tutulur |
+| Arayüz | Kütüphanesiz JavaScript, grafikler elle üretilen SVG |
+| Fiyatlar | Sunucudaki deterministik bir piyasa simülatörü (`app/market.py`). `PriceProvider` arayüzü sayesinde gerçek bir veri servisine geçmek tek sınıf eklemek demek |
+| Portföy geçmişi | Ayrıca saklanmaz; başlangıç parası + işlemler + fiyat fonksiyonu ile istenen ana göre yeniden hesaplanır |
+
+**Güvenlik**
+
+- Parolalar `scrypt` ile, her biri ayrı tuzla hash'lenir
+- Oturum anahtarı rastgele üretilir, veritabanında yalnızca SHA-256 özeti tutulur; çerez `HttpOnly` ve `SameSite=Lax`
+- 15 dakikada 5 hatalı girişten sonra geçici kilit; hesap açma ve davet kodu denemeleri de sınırlı
+- Değişiklik yapan her istekte CSRF için özel başlık kontrolü
+- İşlem fiyatını her zaman sunucu belirler, tarayıcıdan gelen fiyat yok sayılır
+- `BEGIN IMMEDIATE` ile aynı anda gelen iki alım aynı parayı harcayamaz; `request_id` ile çift tıklama tek işlem olur
+- Kullanıcı metinleri HTML'e kaçırılarak basılır; sıkı Content-Security-Policy
+- Kodda gizli anahtar yoktur, ayarlar ortam değişkenlerinden okunur
+
+## Çalıştırma
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Tarayıcıda `http://127.0.0.1:8000` adresini aç ve "Hesap aç" sekmesinden ilk hesabını oluştur. API belgeleri: `/api/docs`.
+
+Grafiklerin dolu görünmesi için 20 gün önce başlamış örnek bir yarış istersen:
+
+```bash
+DATABASE_PATH=data/demo.db python -m scripts.demo_data
+DATABASE_PATH=data/demo.db uvicorn app.main:app --reload
+```
+
+## Testler
+
+```bash
+pip install -r requirements-dev.txt
+playwright install chromium      # tarayıcı testi için (isteğe bağlı)
+pytest
+```
+
+33 test var: parola ve oturum güvenliği, giriş sınırı, al/sat hesapları, eşzamanlı alım, çift tıklama, kulüp yetkileri, ve gerçek bir tarayıcıda her ekrandaki düğme ve bağlantıları deneyen uçtan uca bir test.
+
+## Ortam değişkenleri
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `DATABASE_PATH` | `data/borsa.db` | SQLite dosyası; canlıda kalıcı diske işaret etmeli |
+| `COOKIE_SECURE` | `0` | HTTPS'te `1` |
+| `TRUST_PROXY` | `0` | Railway gibi bir vekil sunucunun arkasında `1` (gerçek IP `X-Real-IP` başlığından okunur) |
+
+## Proje yapısı
+
+```
+app/
+  main.py        uygulama, güvenlik başlıkları, yönlendiriciler
+  config.py      ayarlar
+  db.py          bağlantı, tablo şeması, transaction
+  security.py    parola, oturum, deneme sınırı
+  market.py      fiyat simülatörü
+  trading.py     al/sat kuralları, portföy ve sıralama hesapları
+  deps.py        ortak kontroller (giriş, üyelik, CSRF)
+  routes/        auth, clubs, stocks uç noktaları
+static/          index.html, app.js, style.css
+tests/           pytest + Playwright testleri
+scripts/         örnek veri ve ekran görüntüsü betikleri
+```
+
+Kodun nasıl çalıştığı ve alınan kararların nedenleri [OGRENME_REHBERI.md](OGRENME_REHBERI.md) dosyasında.
+
+> Bu bir eğitim projesidir. Şirketler ve fiyatlar hayalidir, gerçek para kullanılmaz ve yatırım tavsiyesi değildir.
+
+## Lisans
+
+MIT

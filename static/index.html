@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1220">
+  <meta name="description" content="Arkadaşlarınla sanal parayla borsa yarışı.">
+  <title>Borsa Kulübü</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <main id="app" tabindex="-1">
+      <p class="loading">Yükleniyor…</p>
+    </main>
+    <nav id="nav" class="nav" aria-label="Ana menü" hidden>
+      <a href="#/portfoy" data-tab="portfoy">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>Portföy</a>
+      <a href="#/piyasa" data-tab="piyasa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>Piyasa</a>
+      <a href="#/siralama" data-tab="siralama">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V11M12 20V4M18 20v-6"/></svg>Sıralama</a>
+      <a href="#/gecmis" data-tab="gecmis">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Geçmiş</a>
+    </nav>
+  </div>
+</body>
+</html>
