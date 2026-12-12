@@ -10,6 +10,12 @@ Arkadaş grupları için **sanal parayla borsa yarışı**. Bir kulüp kurulur, 
 |---|---|---|
 | ![Portföy](docs/screenshots/2-portfoy.png) | ![Hisse](docs/screenshots/4-hisse.png) | ![Sıralama](docs/screenshots/5-siralama.png) |
 
+Bilgisayarda yan menü ve iki sütunlu yerleşim kullanılır:
+
+| Portföy | Hisse ve al/sat |
+|---|---|
+| ![Portföy, geniş ekran](docs/screenshots/masaustu-portfoy.png) | ![Hisse, geniş ekran](docs/screenshots/masaustu-hisse.png) |
+
 | Giriş | Piyasa | Onay | Geçmiş |
 |---|---|---|---|
 | ![Giriş](docs/screenshots/1-giris.png) | ![Piyasa](docs/screenshots/3-piyasa.png) | ![Onay](docs/screenshots/4b-onay.png) | ![Geçmiş](docs/screenshots/6-gecmis.png) |
@@ -20,18 +26,19 @@ Arkadaş grupları için **sanal parayla borsa yarışı**. Bir kulüp kurulur, 
 - 7 hisselik piyasa: arama, sektör filtresi, 24 saatlik değişim
 - Hisse grafiği (1 gün / 1 hafta / 1 ay / 1 yıl), grafikte parmakla gezinme
 - Al / sat, işlemden önce onay penceresi
-- Portföy değeri grafiği, varlık dağılımı (halka grafik)
+- Portföy değeri grafiği, varlık dağılımı (halka grafik), yarış durumu özeti
+- Piyasa özeti (yükselen/düşen hisseler) ve hissede 24 saatlik fiyat aralığı
 - "Demo ile dene": kayıt olmadan, dolu bir örnek yarışla deneme
 - Kulüp sıralaması, kürsü ve herkesin çizgisinin aynı grafikte olduğu yarış grafiği
 - İşlem geçmişi ve satışlardan elde edilen kâr/zarar
-- Telefonda rahat kullanım için tasarlandı
+- Telefonda alt menü, bilgisayarda yan menü ve iki sütunlu yerleşim
 
 ## Teknik notlar
 
 | Konu | Yaklaşım |
 |---|---|
 | Backend | FastAPI, tek uygulama hem API'yi hem sayfayı sunar |
-| Veritabanı | SQLite, 8 tablo. Para **kuruş cinsinden tam sayı** tutulur |
+| Veritabanı | SQLite, 9 tablo. Para **kuruş cinsinden tam sayı** tutulur |
 | Arayüz | Kütüphanesiz JavaScript, grafikler elle üretilen SVG |
 | Fiyatlar | Sunucudaki deterministik bir piyasa simülatörü (`app/market.py`). `PriceProvider` arayüzü sayesinde gerçek bir veri servisine geçmek tek sınıf eklemek demek |
 | Portföy geçmişi | Ayrıca saklanmaz; başlangıç parası + işlemler + fiyat fonksiyonu ile istenen ana göre yeniden hesaplanır |
@@ -68,7 +75,7 @@ playwright install chromium      # tarayıcı testi için (isteğe bağlı)
 pytest
 ```
 
-38 test var: parola ve oturum güvenliği, giriş sınırı, al/sat hesapları, eşzamanlı alım, çift tıklama, kulüp yetkileri, ve gerçek bir tarayıcıda her ekrandaki düğme ve bağlantıları deneyen uçtan uca bir test.
+40 test var: parola ve oturum güvenliği, giriş sınırı, al/sat hesapları, eşzamanlı alım, çift tıklama, kulüp yetkileri, ve gerçek bir tarayıcıda (telefon ve geniş ekran boyutlarında) her ekrandaki düğme ve bağlantıları deneyen uçtan uca testler.
 
 ## Ortam değişkenleri
 

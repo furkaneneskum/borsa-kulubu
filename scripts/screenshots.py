@@ -56,6 +56,18 @@ def main():
             snap("5-siralama")
             page.goto(url + "/#/gecmis")
             snap("6-gecmis")
+            page.close()
+
+            # Geniş ekran görünümü (yan menü, iki sütun)
+            wide = b.new_page(viewport={"width": 1366, "height": 820}, locale="tr-TR")
+            wide.goto(url + "/#/giris")
+            wide.get_by_role("button", name=re.compile("Demo ile dene")).click()
+            wide.wait_for_url(re.compile("#/portfoy$"))
+            for name, route in (("masaustu-portfoy", "#/portfoy"), ("masaustu-piyasa", "#/piyasa"),
+                                ("masaustu-hisse", "#/hisse/ORNK"), ("masaustu-siralama", "#/siralama")):
+                wide.goto(url + "/" + route)
+                wide.wait_for_timeout(400)
+                wide.screenshot(path=str(OUT / f"{name}.png"))
             b.close()
     finally:
         server.terminate()

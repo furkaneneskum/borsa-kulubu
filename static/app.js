@@ -38,6 +38,10 @@ const tone = (v) => (v > 0 ? 'up' : v < 0 ? 'down' : 'neutral');
 const date = (t) => new Date(t * 1000).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 const dateTime = (t) => new Date(t * 1000).toLocaleString('tr-TR',
   { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
+};
 const initials = (name) => name.split(/\s+/).slice(0, 2)
   .map((w) => w[0].toLocaleUpperCase('tr-TR')).join('');
 
@@ -163,6 +167,16 @@ function donut(parts) {
     <g transform="rotate(-90 48 48)" fill="none" stroke-width="12">${arcs}</g></svg>`;
 }
 
+/** 24 saatlik en düşük–en yüksek aralığında şu anki fiyatın yerini gösterir. */
+function rangeBar(low, high, now) {
+  const r = Math.min(1, Math.max(0, (now - low) / ((high - low) || 1)));
+  const x = (8 + r * 284).toFixed(1);
+  return `<svg class="chart" viewBox="0 0 300 20" role="img" aria-label="Fiyat, 24 saatlik aralığın yüzde ${Math.round(r * 100)} seviyesinde">
+    <rect x="8" y="8" width="284" height="4" rx="2" fill="#1A2438"/>
+    <rect x="8" y="8" width="${(r * 284).toFixed(1)}" height="4" rx="2" fill="#6366F1"/>
+    <circle cx="${x}" cy="10" r="6" fill="#0A0F1B" stroke="#A5B4FC" stroke-width="2.5"/></svg>`;
+}
+
 const swatch = (color) =>
   `<svg class="swatch" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="3" fill="${color}"/></svg>`;
 
@@ -204,9 +218,17 @@ async function render() {
   const views = { giris: viewLogin, kulup: viewClubs, portfoy: viewPortfolio, piyasa: viewMarket,
     hisse: viewStock, siralama: viewRace, gecmis: viewHistory };
   const view = views[name] || viewPortfolio;
-  const withNav = Boolean(me) && NAV_SCREENS.includes(name);
-  nav.hidden = !withNav;
+  const withNav = Boolean(me) && NAV_SCREENS.includes(name);          // telefondaki alt menü
+  const sideNav = Boolean(me) && ['hisse', 'kulup', ...NAV_SCREENS].includes(name); // bilgisayardaki yan menü
+  nav.hidden = !sideNav;
+  nav.classList.toggle('desk-only', sideNav && !withNav);
   app.classList.toggle('no-nav', !withNav);
+  document.querySelector('.shell').classList.toggle('with-nav', sideNav);
+  if (sideNav) {
+    const active = me.clubs.length ? me.clubs.find((c) => c.id === clubId()) : null;
+    $('strong', $('#nav-user', nav)).textContent = me.username;
+    $('span', $('#nav-user', nav)).textContent = active ? active.name : 'Kulüp seç';
+  }
   $$('a', nav).forEach((a) => {
     if (a.dataset.tab === name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
@@ -240,11 +262,16 @@ async function viewLogin(token) {
     const signup = mode === 'signup';
     const hero = areaChart([70, 62, 66, 44, 52, 30, 36, 18, 10].map((v) => 100 - v),
       { w: 320, h: 92, color: '#A5B4FC', id: 'hero' });
-    draw(token, `
+    draw(token, `<div class="auth"><div class="col">
       <div class="row"><span class="logo brand">${ICON.brand}</span><strong class="brand-name">Borsa Kulübü</strong></div>
       <div class="card hero" aria-hidden="true">${hero}<span class="pill up">▲ Canlı fiyatlar</span></div>
       <h1 class="h-hero">Arkadaşlarınla borsada yarış</h1>
       <p class="muted">Herkes 100.000 ₺ sanal parayla başlar. Fiyatlar hareket eder, para gerçek değildir.</p>
+      <div class="facts">
+        <div><strong>100.000 ₺</strong><span>başlangıç parası</span></div>
+        <div><strong>7 hisse</strong><span>kurgusal şirketler</span></div>
+        <div><strong>1–3 ay</strong><span>yarış süresi</span></div>
+      </div></div><div class="col">
       <div class="seg" role="tablist" aria-label="Giriş türü">
         <button type="button" role="tab" data-mode="login" aria-selected="${!signup}">Giriş yap</button>
         <button type="button" role="tab" data-mode="signup" aria-selected="${signup}">Hesap aç</button>
@@ -265,7 +292,7 @@ async function viewLogin(token) {
       ${settings.demo ? `<div class="or"><span>ya da</span></div>
       <button class="btn ghost" type="button" id="demo">Demo ile dene · kayıt gerekmez</button>
       <p class="hint center">Bu bir demo sitesi: veriler zaman zaman sıfırlanır.</p>` : ''}
-      <p class="hint center">Gerçek para kullanılmaz. Yatırım tavsiyesi değildir.</p>`);
+      <p class="hint center">Gerçek para kullanılmaz. Yatırım tavsiyesi değildir.</p></div></div>`);
 
     $('#demo')?.addEventListener('click', async (ev) => {
       const btn = ev.currentTarget;
@@ -326,7 +353,7 @@ async function viewLogin(token) {
 // ---------- Kulüpler: kur, katıl, değiştir, çıkış ----------
 function viewClubs(token) {
   const active = me.clubs.length ? clubId() : null;
-  draw(token, `
+  draw(token, `<div class="narrow stack kulup-wrap">
     <div class="between">
       <h1>Kulüpler</h1>
       ${me.clubs.length ? `<a class="link-btn" href="#/portfoy">Portföye dön</a>` : ''}
@@ -362,7 +389,7 @@ function viewClubs(token) {
     </form>
 
     <p class="hint center">${esc(me.username)} olarak giriş yaptın.</p>
-    <button class="btn ghost" type="button" id="logout">Çıkış yap</button>`);
+    <button class="btn ghost" type="button" id="logout">Çıkış yap</button></div>`);
 
   $$('[data-club]').forEach((b) => b.addEventListener('click', () => {
     localStorage.setItem('kulup', b.dataset.club);
@@ -409,7 +436,11 @@ function viewClubs(token) {
 // ---------- Portföy ----------
 async function viewPortfolio(token) {
   const period = sessionStorage.getItem('donem') || 'Tümü';
-  const p = await api(`/api/clubs/${clubId()}/portfolio?period=${encodeURIComponent(period)}`);
+  const cid = clubId();
+  const [p, race] = await Promise.all([
+    api(`/api/clubs/${cid}/portfolio?period=${encodeURIComponent(period)}`),
+    api(`/api/clubs/${cid}/leaderboard`),
+  ]);
   const values = p.chart.points.map((x) => x.v);
   const periodLabel = { '1H': 'bu hafta', '1A': 'bu ay', '3A': 'son 3 ay', 'Tümü': 'başlangıçtan beri' }[period];
   const alloc = [{ name: 'Nakit', value: p.cash, color: '#94A3B8' },
@@ -417,40 +448,72 @@ async function viewPortfolio(token) {
   const totalForPct = alloc.reduce((s, a) => s + a.value, 0) || 1;
   const chartColor = p.chart.change >= 0 ? '#A5B4FC' : '#F87171';
 
+  // Yarış özeti: ilk üç + (üçte değilsem) ben
+  let color = 1;
+  race.rows.forEach((r) => { r.color = r.is_me ? 0 : Math.min(color++, PERSON_COLORS.length - 1); });
+  const shown = race.rows.slice(0, 3);
+  const mine = race.rows.find((r) => r.is_me);
+  if (mine && !shown.includes(mine)) shown.push(mine);
+  const leader = race.rows[0];
+  const gap = mine && leader && mine !== leader ? leader.value - mine.value : 0;
+  const c = race.club;
+  const elapsed = c.ended ? 1 : Math.min(1, Math.max(0, (Date.now() / 1000 - c.starts_at) / (c.ends_at - c.starts_at)));
+  const best = p.holdings.slice().sort((a, b) => b.pnl_pct - a.pnl_pct)[0];
+
   if (!draw(token, `
     <div class="between">
-      <div class="stack"><span class="small muted">Merhaba, ${esc(me.username)}</span><h1>Portföyüm</h1></div>
+      <div class="stack"><span class="small muted">${greeting()}, ${esc(me.username)}</span><h1>Portföyüm</h1></div>
       <a class="club-pill" href="#/kulup" aria-label="Kulüp: ${esc(p.club.name)}, ${p.rank}. sıradasın. Kulüpleri yönet">
         <span class="dot"></span><span>${esc(p.club.name)} · ${p.rank}/${p.members}</span></a>
     </div>
     ${p.club.ended ? '<p class="banner">Bu yarış bitti. Sonuçları Sıralama ekranında görebilirsin.</p>' : ''}
-    <section class="card" aria-label="Toplam değer">
-      <span class="small muted">Toplam değer</span>
-      <div class="big-number">${money(p.total)}</div>
-      <div class="row">
-        <span class="pill ${tone(p.chart.change)}">${signed(p.chart.change)}${period === 'Tümü' ? ` · ${pct(p.pnl_pct)}` : ''}</span>
-        <span class="small muted">${periodLabel}</span>
+    <div class="dash">
+      <div class="col">
+        <section class="card" aria-label="Toplam değer">
+          <span class="eyebrow">Toplam değer</span>
+          <div class="big-number">${money(p.total)}</div>
+          <div class="row">
+            <span class="pill ${tone(p.chart.change)}">${signed(p.chart.change)}${period === 'Tümü' ? ` · ${pct(p.pnl_pct)}` : ''}</span>
+            <span class="small muted">${periodLabel}</span>
+          </div>
+          ${areaChart(values, { w: 320, h: 104, color: chartColor, id: 'pg', label: `Portföy değeri, ${periodLabel}` })}
+          <div class="periods" role="group" aria-label="Grafik dönemi">
+            ${['1H', '1A', '3A', 'Tümü'].map((k) => `<button type="button" data-period="${k}" aria-pressed="${k === period}">${k}</button>`).join('')}
+          </div>
+        </section>
+        <div class="stat-grid">
+          <div class="stat"><span>Nakit</span><strong>${whole(p.cash)}</strong></div>
+          <div class="stat"><span>Hisseler</span><strong>${whole(p.holdings_value)}</strong></div>
+          <div class="stat"><span>Son 24 saat</span><strong class="${tone(p.today)}">${p.today > 0 ? '▲ ' : p.today < 0 ? '▼ ' : ''}${whole(Math.abs(p.today))}</strong></div>
+        </div>
       </div>
-      ${areaChart(values, { w: 310, h: 80, color: chartColor, id: 'pg', label: `Portföy değeri, ${periodLabel}` })}
-      <div class="periods" role="group" aria-label="Grafik dönemi">
-        ${['1H', '1A', '3A', 'Tümü'].map((k) => `<button type="button" data-period="${k}" aria-pressed="${k === period}">${k}</button>`).join('')}
+      <div class="col">
+        <section class="card" aria-label="Yarış durumu">
+          <div class="card-head"><h2>Yarış durumu</h2><a href="#/siralama">Tümü →</a></div>
+          <div>${shown.map((r) => `
+            <div class="mini-row ${r.is_me ? 'me' : ''}">
+              <span class="rk num">${r.rank}</span>
+              <span class="avatar p${r.color}" aria-hidden="true">${esc(r.username[0].toLocaleUpperCase('tr-TR'))}</span>
+              <span class="grow">${r.is_me ? 'Sen' : esc(r.username)}</span>
+              <strong class="num">${whole(r.value)}</strong>
+            </div>`).join('')}</div>
+          <p class="small muted">${gap > 0 ? `Lidere ${whole(gap)} uzaktasın.` : mine && race.rows.length > 1 ? 'Şu an öndesin.' : 'Arkadaşlarını davet et, yarış başlasın.'}</p>
+          <div class="progress" aria-hidden="true"><i class="w-${Math.round(elapsed * 10) * 10}"></i></div>
+          <span class="small muted">${race.club.ended ? 'Yarış bitti' : `${race.club.days_left} gün kaldı`}</span>
+        </section>
+        <section class="card" aria-label="Dağılım">
+          <div class="card-head"><h2>Dağılım</h2>${best && best.pnl_pct !== 0 ? `<span class="small muted">En iyi: <strong class="${tone(best.pnl)}">${esc(best.symbol)} ${pct(best.pnl_pct)}</strong></span>` : ''}</div>
+          <div class="row">
+            <div class="donut-wrap">${donut(alloc)}
+              <div class="donut-center"><strong>${alloc.length}</strong><span class="small muted">varlık</span></div></div>
+            <div class="legend">${alloc.map((a) => `<div>${swatch(a.color)}<span class="name">${esc(a.name)}</span>
+              <strong>%${Math.round(a.value * 100 / totalForPct)}</strong></div>`).join('')}</div>
+          </div>
+        </section>
       </div>
-    </section>
-    <div class="stat-grid">
-      <div class="stat"><span>Nakit</span><strong>${whole(p.cash)}</strong></div>
-      <div class="stat"><span>Hisseler</span><strong>${whole(p.holdings_value)}</strong></div>
-      <div class="stat"><span>Son 24 saat</span><strong class="${tone(p.today)}">${p.today > 0 ? '▲ ' : p.today < 0 ? '▼ ' : ''}${whole(Math.abs(p.today))}</strong></div>
     </div>
-    <section class="card" aria-label="Dağılım">
-      <div class="row">
-        <div class="donut-wrap">${donut(alloc)}
-          <div class="donut-center"><strong>${alloc.length}</strong><span class="small muted">varlık</span></div></div>
-        <div class="legend">${alloc.map((a) => `<div>${swatch(a.color)}<span class="name">${esc(a.name)}</span>
-          <strong>%${Math.round(a.value * 100 / totalForPct)}</strong></div>`).join('')}</div>
-      </div>
-    </section>
     <div class="between"><h2>Hisselerim</h2><a class="link-btn" href="#/piyasa">Hisse bul →</a></div>
-    <div class="list">
+    <div class="list two">
       ${p.holdings.length ? p.holdings.map((h) => `
         <a class="item" href="#/hisse/${h.symbol}">
           <span class="logo ${h.symbol}" aria-hidden="true">${initials(h.name)}</span>
@@ -477,17 +540,26 @@ async function viewMarket(token) {
   let query = '';
   if (!draw(token, `
     <div class="stack"><h1>Piyasa</h1><span class="small muted" id="asof"></span></div>
+    <div class="pulse" id="pulse" aria-label="Piyasa özeti"></div>
     <label class="search">${ICON.search}<span class="sr-only">Hisse ara</span>
       <input id="q" type="search" placeholder="Şirket adı ya da kısaltma" autocomplete="off"></label>
     <div class="chips" role="group" aria-label="Sektör">
       ${['Tümü', 'Teknoloji', 'Enerji', 'Banka'].map((k) => `<button type="button" data-cat="${k}" aria-pressed="${k === cat}">${k}</button>`).join('')}
     </div>
     <div class="between small muted"><span>Şirket</span><span>Fiyat · 24 saat</span></div>
-    <div class="list" id="stocks" aria-live="polite"></div>`)) return;
+    <div class="list two" id="stocks" aria-live="polite"></div>`)) return;
 
   const fold = (s) => s.toLocaleLowerCase('tr-TR');
   const paintList = () => {
     $('#asof').textContent = `Son güncelleme: ${new Date(data.as_of * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} · 30 sn'de bir yenilenir`;
+    const up = data.stocks.filter((x) => x.change_pct > 0).length;
+    const sorted = data.stocks.slice().sort((a, b) => b.change_pct - a.change_pct);
+    const top = sorted[0];
+    const low = sorted[sorted.length - 1];
+    $('#pulse').innerHTML = `
+      <div><span>Yükselen / düşen</span><strong><b class="up">${up}</b> / <b class="down">${data.stocks.length - up}</b></strong></div>
+      <div><span>Günün yükseleni</span><strong>${esc(top.symbol)}<small class="${tone(top.change_pct)}">${pct(top.change_pct)}</small></strong></div>
+      <div><span>Günün düşeni</span><strong>${esc(low.symbol)}<small class="${tone(low.change_pct)}">${pct(low.change_pct)}</small></strong></div>`;
     const rows = data.stocks.filter((s) => (cat === 'Tümü' || s.sector === cat)
       && (!query || fold(s.name).includes(fold(query)) || fold(s.symbol).includes(fold(query))));
     $('#stocks').innerHTML = rows.length ? rows.map((s) => `
@@ -534,8 +606,9 @@ async function viewStock(token, symbol) {
         <div class="row"><span class="logo sm ${s.symbol}" aria-hidden="true">${initials(s.name)}</span><strong>${s.symbol}</strong></div>
         <span class="icon-btn slot" aria-hidden="true"></span>
       </div>
+      <div class="dash"><div class="col">
       <div class="stack">
-        <span class="muted small">${esc(s.name)} · ${s.sector}</span>
+        <span class="eyebrow">${esc(s.name)} · ${s.sector}</span>
         <div class="row"><span class="big-number">${price(s.day.price)}</span>
           <span class="${tone(s.period_change_pct)} small"><strong>${pct(s.period_change_pct)}</strong> ${periodText}</span></div>
       </div>
@@ -554,8 +627,16 @@ async function viewStock(token, symbol) {
         <div><span>24s önce</span><strong>${trNum(s.day.open / 100, 2)}</strong></div>
         <div><span>24s</span><strong class="${tone(s.day.change_pct)}">${pct(s.day.change_pct)}</strong></div>
       </div>
+      <section class="card range-card" aria-label="24 saatlik fiyat aralığı">
+        <div class="card-head"><h2>24 saatlik aralık</h2><span class="small muted">şu an ${price(s.day.price)}</span></div>
+        ${rangeBar(s.day.low, s.day.high, s.day.price)}
+        <div class="between small muted"><span>${price(s.day.low)}</span><span>${price(s.day.high)}</span></div>
+      </section>
+      </div><div class="col">
+      <section class="card" aria-label="Pozisyonun">
       <div class="between small"><span class="muted">Sende: <strong class="num">${trNum(pos.quantity)} adet</strong>${pos.quantity ? ` · ort. ${price(pos.avg_cost)}` : ''}</span>
         ${pos.quantity ? `<strong class="${tone(pos.pnl)}">${signed(pos.pnl)}</strong>` : ''}</div>
+      </section>
       ${pos.ended ? '<p class="banner">Yarış bittiği için artık işlem yapılamıyor.</p>' : `
       <section class="card" aria-label="Sipariş">
         <div class="seg trade" role="tablist" aria-label="İşlem türü">
@@ -573,7 +654,8 @@ async function viewStock(token, symbol) {
         <div class="between small muted"><span id="after-label"></span><span id="after" class="num"></span></div>
         <p class="error" id="order-err" role="alert"></p>
       </section>
-      <button class="btn ${side}" type="button" id="order"></button>`}`)) return;
+      <button class="btn ${side}" type="button" id="order"></button>`}
+      </div></div>`)) return;
 
     // Grafikte parmakla/fareyle gezince o anki fiyatı göster
     const chart = $('#chart');
@@ -739,6 +821,7 @@ async function viewRace(token) {
       <div class="countdown">${d.club.ended ? '<strong>Bitti</strong><span class="small muted">sonuçlar</span>'
         : `<strong>${d.club.days_left}</strong><span class="small muted">gün kaldı</span>`}</div>
     </div>
+    <div class="dash even"><div class="col">
     <div class="podium">${slot(rows[1], 2)}${slot(rows[0], 1)}${slot(rows[2], 3)}</div>
     <section class="card">
       <div class="between"><h2>Yarış grafiği</h2><span class="small muted">${date(d.times[0])} – ${date(d.times[d.times.length - 1])}</span></div>
@@ -752,6 +835,7 @@ async function viewRace(token) {
         <line x1="0" y1="3" x2="18" y2="3" stroke="${PERSON_COLORS[r.color]}" stroke-width="${r.is_me ? 4 : 2.5}"
         ${DASHES[r.color] ? `stroke-dasharray="${DASHES[r.color]}"` : ''}/></svg>${r.is_me ? '<strong>Sen</strong>' : esc(r.username)}</span>`).join('')}</div>
     </section>
+    </div><div class="col">
     <div class="list">${rows.map((r) => `
       <div class="item ${r.is_me ? 'me' : ''}">
         <strong class="muted num">${r.rank}</strong>${avatar(r)}
@@ -763,7 +847,8 @@ async function viewRace(token) {
         <strong class="num">${money(r.value)}</strong>
       </div>`).join('')}</div>
     ${rows.length < 2 ? '<p class="hint center">Yarış arkadaşlarınla güzel. Davet kodunu paylaş!</p>' : ''}
-    <button type="button" class="btn dashed" id="invite">Arkadaş davet et · ${esc(d.club.invite_code)}</button>`)) return;
+    <button type="button" class="btn dashed" id="invite">Arkadaş davet et · ${esc(d.club.invite_code)}</button>
+    </div></div>`)) return;
 
   $('#invite').addEventListener('click', async () => {
     try {
@@ -781,7 +866,8 @@ async function viewHistory(token) {
   let filter = 'all';
   if (!draw(token, `
     <h1>Geçmiş</h1>
-    <div class="stat-grid two-col">
+    <div class="dash side-left"><div class="col">
+    <div class="stat-grid history-stats">
       <div class="stat"><span>Satışlardan kâr/zarar</span><strong class="${tone(d.realized_total)}">${signed(d.realized_total)}</strong></div>
       <div class="stat"><span>İşlem sayısı</span><strong>${d.trades.length}</strong></div>
       <div class="stat"><span>Nakit</span><strong>${money(d.cash)}</strong></div>
@@ -791,7 +877,7 @@ async function viewHistory(token) {
       <button type="button" role="tab" data-f="buy" aria-selected="false">Alımlar</button>
       <button type="button" role="tab" data-f="sell" aria-selected="false">Satışlar</button>
     </div>
-    <div class="list" id="trades"></div>`)) return;
+    </div><div class="col"><div class="list" id="trades"></div></div></div>`)) return;
 
   const paintList = () => {
     const rows = d.trades.filter((t) => filter === 'all' || t.side === filter);

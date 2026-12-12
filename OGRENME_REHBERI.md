@@ -224,6 +224,8 @@ Dosya dört bölümden oluşuyor:
    $$('[data-...]').forEach(b => b.addEventListener('click', ...))  // düğmeleri bağla
    ```
 
+**Telefon ve bilgisayar aynı kodla nasıl çalışıyor?** Önce telefon için yazıldı: her şey tek sütun, altta menü. `style.css`'in sonunda `@media (min-width: 960px)` bloğu var; ekran 960 pikselden genişse menü `position: fixed` ile sola yapışıp dikey bir yan menüye dönüşüyor ve içerik iki sütuna bölünüyor. Püf noktası `.dash > .col { display: contents; }`: telefonda `col` kutuları "yokmuş gibi" davranır, içindeki kartlar tek sütunda kaynak sırasıyla akar; geniş ekranda `.dash` bir CSS grid olur ve her `col` bir sütun. Böylece HTML'i iki kez yazmak gerekmedi. Hisse ve Kulüpler ekranlarında telefonda alt menü yok ama bilgisayarda yan menü var; bunun için menüye `desk-only` sınıfı ekleniyor. Aralık çubuğu, yarış ilerlemesi gibi yerlerde genişlik JavaScript'ten satır içi stille değil `w-50` gibi sınıflarla veriliyor, çünkü sıkı CSP satır içi stile izin vermiyor.
+
 **Çift tıklama koruması (arayüz tarafı):** Onay penceresi açılınca `requestId()` bir kez üretilir. "Onayla"ya iki kez basılsa da iki istek aynı kimlikle gider, sunucu ikincisini yeni işlem saymaz. Ayrıca düğme ilk tıklamada `disabled` olur.
 
 **Erişilebilirlik:** Tıklanan her şey gerçek `<button>` ya da `<a>` (klavyeyle de çalışır). İkon düğmelerde `aria-label` var, sekmelerde `aria-selected`, onay penceresinde `role="dialog"` var ve Esc tuşuyla kapanıyor. Dokunma alanları en az 44px. Renklerin hepsi koyu zemin üzerinde okunabilir kontrastta. Yükseliş/düşüş sadece renkle değil, ▲▼ işaretiyle de belli.

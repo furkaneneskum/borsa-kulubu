@@ -295,3 +295,63 @@ def test_demo_button(demo_server, browser):
     page.get_by_role("navigation", name="Ana menü").get_by_role("link", name="Geçmiş").click()
     expect(page.locator("#trades .item")).to_have_count(6)
     assert errors == [], errors
+
+
+def test_desktop_layout(demo_server, browser):
+    """Geniş ekranda yan menü görünür, her ekran yatay kaydırma olmadan açılır."""
+    errors = []
+    ctx = browser.new_context(viewport={"width": 1366, "height": 820}, locale="tr-TR")
+    page = ctx.new_page()
+    page.on("console", lambda m: m.type == "error"
+            and not m.text.startswith("Failed to load resource") and errors.append(m.text))
+    page.on("pageerror", lambda e: errors.append(str(e)))
+
+    page.goto(demo_server + "/")
+    expect(page.get_by_role("heading", name="Arkadaşlarınla borsada yarış")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= 1366
+    page.get_by_role("button", name=re.compile("Demo ile dene")).click()
+    expect(page).to_have_url(re.compile("#/portfoy$"))
+
+    menu = page.get_by_role("navigation", name="Ana menü")
+    expect(menu).to_be_visible()
+    box = menu.bounding_box()
+    assert box["x"] == 0 and box["width"] < 300 and box["height"] > 700  # solda dikey menü
+    expect(page.get_by_text("Yarış durumu")).to_be_visible()
+
+    for name, heading in (("Piyasa", "Piyasa"), ("Sıralama", "Yarış"), ("Geçmiş", "Geçmiş"),
+                          ("Portföy", "Portföyüm")):
+        menu.get_by_role("link", name=name, exact=True).click()
+        expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 1366, name
+
+    # Hisse sayfasında da yan menü durur; geri dönüş ve sipariş çalışır
+    menu.get_by_role("link", name="Piyasa", exact=True).click()
+    page.locator("#stocks a.item", has_text="Kuzey Banka").click()
+    expect(page).to_have_url(re.compile("#/hisse/KZYB$"))
+    expect(menu).to_be_visible()
+    expect(page.get_by_text("24 saatlik aralık")).to_be_visible()
+    page.locator("#order").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    page.get_by_role("button", name="Vazgeç").click()
+    page.get_by_role("link", name="Piyasaya dön").click()
+    expect(page).to_have_url(re.compile("#/piyasa$"))
+
+    # Menüdeki kullanıcı kutusu kulüpler ekranına götürür
+    page.locator("#nav-user").click()
+    expect(page.get_by_role("heading", name="Kulüpler")).to_be_visible()
+    expect(menu).to_be_visible()
+    assert errors == [], errors
+    ctx.close()
+
+
+def test_phone_stock_page_has_no_bottom_menu(demo_server, browser):
+    errors = []
+    page = new_page(browser, errors)
+    page.goto(demo_server + "/")
+    page.get_by_role("button", name=re.compile("Demo ile dene")).click()
+    expect(page.get_by_role("navigation", name="Ana menü")).to_be_visible()
+    page.goto(demo_server + "/#/hisse/ORNK")
+    expect(page.locator("#order")).to_be_visible()
+    expect(page.get_by_role("navigation", name="Ana menü")).to_be_hidden()
+    no_sideways_scroll(page)
+    assert errors == [], errors
