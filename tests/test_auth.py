@@ -90,3 +90,12 @@ def test_security_headers_and_static_page(client):
     assert r.status_code == 200
     assert "default-src 'self'" in r.headers["content-security-policy"]
     assert r.headers["x-frame-options"] == "DENY"
+
+
+def test_static_files_revalidate_but_fonts_cache(client):
+    """Stil dosyası her seferinde doğrulanır; yazı tipleri önbellekte kalabilir."""
+    assert client.get("/style.css").headers["cache-control"] == "no-cache"
+    assert client.get("/api/health").headers["cache-control"] == "no-store"
+    font = client.get("/fonts/newsreader-latin-wght-normal.woff2")
+    assert font.status_code == 200
+    assert "cache-control" not in font.headers

@@ -42,6 +42,10 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
+    elif not request.url.path.startswith("/fonts/"):
+        # Sayfa, stil ve betik her açılışta "değişti mi?" diye sorulsun (değişmediyse
+        # sunucu 304 döner). Böylece yeni sürüm yayınlanınca eski görünüm takılı kalmaz.
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 
