@@ -121,7 +121,6 @@ MIT
 
 Arayüz bilerek "defter" gibi sade tutuldu: açık kâğıt zemin, kutu yerine ince çizgiler, renk sadece anlam taşıyor (yeşil yükseliş, kırmızı düşüş, hardal "sen"). Yazı tipleri projeyle birlikte gelir, dışarıdan yüklenmez:
 
-- Başlıklar ve rakamlar: [Newsreader](https://github.com/productiontype/Newsreader) (SIL Open Font License)
-- Metin: [IBM Plex Sans](https://github.com/IBM/plex) (SIL Open Font License)
+- Yazı tipi: [Source Sans 3](https://github.com/adobe-fonts/source-sans) (SIL Open Font License)
 
 Lisans dosyaları `static/fonts/` içinde.

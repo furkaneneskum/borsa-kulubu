@@ -137,7 +137,7 @@ function areaChart(values, { w = 320, h = 120, color = '#1D6B45', id = 'g', labe
     <path d="${area}" fill="url(#${id})"/>
     <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linejoin="round"/>
     ${cursor ? `<line id="cur-line" x1="0" x2="0" y1="0" y2="${h}" stroke="#8A8574" stroke-dasharray="3 3" visibility="hidden"/>
-    <circle id="cur-dot" r="5" fill="#F3EFE6" stroke="${color}" stroke-width="2.5" visibility="hidden"/>` : ''}
+    <circle id="cur-dot" r="5" fill="#F4F5F7" stroke="${color}" stroke-width="2.5" visibility="hidden"/>` : ''}
   </svg>`;
 }
 
@@ -147,9 +147,9 @@ function spark(values, color) {
     <polyline points="${points(values, 54, y)}" fill="none" stroke="${color}" stroke-width="1.5"/></svg>`;
 }
 
-const PERSON_COLORS = ['#B97A00', '#2F5D8A', '#6B4E9B', '#2E7D6B', '#B0476A', '#8A6D3B', '#5E6B73'];
+const PERSON_COLORS = ['#1F5FA8', '#2F5D8A', '#6B4E9B', '#2E7D6B', '#B0476A', '#8C6D2F', '#5E6B73'];
 const DASHES = ['', '', '8 4', '2 4', '10 3 2 3', '4 3', '1 3'];
-const ALLOC_COLORS = ['#1C1B18', '#B97A00', '#2F5D8A', '#2E7D6B', '#B0476A', '#6B4E9B', '#8A6D3B'];
+const ALLOC_COLORS = ['#1B2128', '#1F5FA8', '#2F5D8A', '#2E7D6B', '#B0476A', '#6B4E9B', '#8C6D2F'];
 
 function donut(parts) {
   const C = 2 * Math.PI * 38;
@@ -173,8 +173,8 @@ function rangeBar(low, high, now) {
   const x = (8 + r * 284).toFixed(1);
   return `<svg class="chart" viewBox="0 0 300 20" role="img" aria-label="Fiyat, 24 saatlik aralığın yüzde ${Math.round(r * 100)} seviyesinde">
     <rect x="8" y="8" width="284" height="4" rx="2" fill="#DDD6C4"/>
-    <rect x="8" y="8" width="${(r * 284).toFixed(1)}" height="4" rx="0" fill="#1C1B18"/>
-    <circle cx="${x}" cy="10" r="6" fill="#F3EFE6" stroke="#1C1B18" stroke-width="2.5"/></svg>`;
+    <rect x="8" y="8" width="${(r * 284).toFixed(1)}" height="4" rx="0" fill="#1B2128"/>
+    <circle cx="${x}" cy="10" r="6" fill="#F4F5F7" stroke="#1B2128" stroke-width="2.5"/></svg>`;
 }
 
 const swatch = (color) =>
@@ -261,7 +261,7 @@ async function viewLogin(token) {
   const paint = () => {
     const signup = mode === 'signup';
     const hero = areaChart([70, 62, 66, 44, 52, 30, 36, 18, 10].map((v) => 100 - v),
-      { w: 320, h: 92, color: '#1C1B18', id: 'hero' });
+      { w: 320, h: 92, color: '#1B2128', id: 'hero' });
     draw(token, `<div class="auth"><div class="col">
       <div class="row"><span class="logo brand">${ICON.brand}</span><strong class="brand-name">Borsa Kulübü</strong></div>
       <div class="card hero" aria-hidden="true">${hero}<span class="pill up">▲ Canlı fiyatlar</span></div>
@@ -443,10 +443,10 @@ async function viewPortfolio(token) {
   ]);
   const values = p.chart.points.map((x) => x.v);
   const periodLabel = { '1H': 'bu hafta', '1A': 'bu ay', '3A': 'son 3 ay', 'Tümü': 'başlangıçtan beri' }[period];
-  const alloc = [{ name: 'Nakit', value: p.cash, color: '#B2AB98' },
+  const alloc = [{ name: 'Nakit', value: p.cash, color: '#B8C0C8' },
     ...p.holdings.map((h, i) => ({ name: h.name, value: h.value, color: ALLOC_COLORS[i % ALLOC_COLORS.length] }))];
   const totalForPct = alloc.reduce((s, a) => s + a.value, 0) || 1;
-  const chartColor = p.chart.change >= 0 ? '#1C1B18' : '#A8372C';
+  const chartColor = p.chart.change >= 0 ? '#1B2128' : '#C0392B';
 
   // Yarış özeti: ilk üç + (üçte değilsem) ben
   let color = 1;
@@ -519,7 +519,7 @@ async function viewPortfolio(token) {
           <span class="logo ${h.symbol}" aria-hidden="true">${initials(h.name)}</span>
           <span class="grow stack"><span class="title">${esc(h.name)}</span>
             <span class="sub">${trNum(h.quantity)} adet · ${h.symbol}</span></span>
-          ${spark(h.spark, h.spark[h.spark.length - 1] >= h.spark[0] ? '#1D6B45' : '#A8372C')}
+          ${spark(h.spark, h.spark[h.spark.length - 1] >= h.spark[0] ? '#1D6B45' : '#C0392B')}
           <span class="right"><strong class="num">${money(h.value)}</strong>
             <span class="small ${tone(h.pnl)}">${pct(h.pnl_pct)}</span></span>
         </a>`).join('')
@@ -566,7 +566,7 @@ async function viewMarket(token) {
       <a class="item" href="#/hisse/${s.symbol}">
         <span class="logo ${s.symbol}" aria-hidden="true">${initials(s.name)}</span>
         <span class="grow stack"><span class="title">${esc(s.name)}</span><span class="sub">${s.symbol} · ${s.sector}</span></span>
-        ${spark(s.spark, s.change_pct >= 0 ? '#1D6B45' : '#A8372C')}
+        ${spark(s.spark, s.change_pct >= 0 ? '#1D6B45' : '#C0392B')}
         <span class="right"><strong class="num">${price(s.price)}</strong>
           <span class="pill ${tone(s.change_pct)}">${pct(s.change_pct)}</span></span>
       </a>`).join('') : '<p class="empty">Aramana uygun hisse yok.</p>';
@@ -597,7 +597,7 @@ async function viewStock(token, symbol) {
 
   const paint = () => {
     const vals = s.history.map((h) => h.p);
-    const color = s.period_change_pct >= 0 ? '#1D6B45' : '#A8372C';
+    const color = s.period_change_pct >= 0 ? '#1D6B45' : '#C0392B';
     const pos = s.position;
     const periodText = { '1G': 'son 24 saat', '1H': 'bu hafta', '1A': 'bu ay', '1Y': 'bu yıl' }[period];
     if (!draw(token, `
