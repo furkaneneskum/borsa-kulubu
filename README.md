@@ -116,3 +116,12 @@ MIT
 ## Yayın (Render)
 
 `render.yaml` dosyası ücretsiz bir Render web servisini tanımlar. Ücretsiz planda iki sınır var: servis 15 dakika kullanılmazsa uyur ve ilk açılış yaklaşık bir dakika sürer. Ayrıca disk kalıcı olmadığı için veritabanı her yeniden başlatmada sıfırlanır. Demo modu bu yüzden açık. Kalıcı veri için bir sonraki adım SQLite yerine yönetilen bir PostgreSQL kullanmak.
+
+## Tasarım ve yazı tipleri
+
+Arayüz bilerek "defter" gibi sade tutuldu: açık kâğıt zemin, kutu yerine ince çizgiler, renk sadece anlam taşıyor (yeşil yükseliş, kırmızı düşüş, hardal "sen"). Yazı tipleri projeyle birlikte gelir, dışarıdan yüklenmez:
+
+- Başlıklar ve rakamlar: [Newsreader](https://github.com/productiontype/Newsreader) (SIL Open Font License)
+- Metin: [IBM Plex Sans](https://github.com/IBM/plex) (SIL Open Font License)
+
+Lisans dosyaları `static/fonts/` içinde.
