@@ -1,4 +1,6 @@
-# Borsa Kulübü
+# Virtual Stock Club
+
+*(Türkçe adı: Borsa Kulübü)*
 
 Arkadaş grupları için **sanal parayla borsa yarışı**. Bir kulüp kurulur, arkadaşlar davet koduyla katılır, herkes 100.000 ₺ sanal parayla başlar. Hisse alıp satılır, yarışın sonunda portföyü en değerli olan kazanır.
 
